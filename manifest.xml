@@ -3,7 +3,7 @@
   <ID>better_junker_qol</ID>
   <Name>Better Junker QoL</Name>
   <Author>stanley50z</Author>
-  <ModVersion>1.0.2</ModVersion>
+  <ModVersion>1.0.3</ModVersion>
   <Description>Junker tools you own automatically pack matching materials in storage and on the counter after purchase. Counts turn green at 20. Full packs go to storage, then your counter, or your equipped backpack while scavenging. If there's no room, they stay in the tool. In the shop, hold Shift and press a toolbox slot key to open that tool. No custom save data.</Description>
   <GameVersions><Version>1.0.1</Version></GameVersions>
   <Prerequisites />

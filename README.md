@@ -8,7 +8,7 @@ The mod's source code is available under the [MIT License](LICENSE). Game code a
 
 ## What changes
 
-Each tool works independently. You can leave it inside an owned toolbox or bag.
+Each tool works independently. You can leave it inside a toolbox in your backpack.
 
 | Tool | Materials |
 | --- | --- |
@@ -16,7 +16,7 @@ Each tool works independently. You can leave it inside an owned toolbox or bag.
 | Parts Organizer | Common electronics and metal screws |
 | Wire Spooler | Wire and printer filament |
 
-The mod packs eligible loose materials in your inventory, on either side of the counter and inside the tools. A seller’s items stay loose until you buy them. The mod also handles new recycler and deconstructor output and scavenged materials. Without a matching tool or space in it, machines use their normal output rules. The mod leaves machine inputs, pinned items and stolen loose materials alone. A unit taken out by hand stays loose until you move it or reload.
+The mod packs eligible loose materials in your inventory, on either side of the counter and inside the tools. A seller’s items stay loose until you buy them. Bulk purchases and loose materials from dismantling ruined machines go into the matching tools. The mod also handles new recycler and deconstructor output and scavenged materials. Without a matching tool or space in it, machines use their normal output rules. The mod leaves machine inputs, pinned items and stolen loose materials alone. A unit taken out by hand stays loose until you move it or reload.
 
 In the store, a full pack of 20 goes to main storage first, then your side of the counter. **Check the counter before using Sell All.** If neither grid has a free 3×3 space, the pack stays in the tool until you clear space.
 
@@ -24,7 +24,13 @@ While scavenging, each carried tool moves its full packs into your equipped back
 
 In the store, hold **Shift** and press a toolbox slot key to open or close that tool’s inventory. For example, put the Scrap Compactor in slot 1 and press **Shift+1** to open its 6×3 grid. The toolbox can stay closed. Pressing **1** alone still equips the tool. The shortcut follows your toolbox key bindings.
 
-The lower-right badge shows the current count in gray and turns green at 20. It follows the design of [Compacted Stack Badge](https://steamcommunity.com/sharedfiles/filedetails/?id=3856169318). Use one badge mod at a time to avoid overlapping numbers. [Junker Tool Auto Packing](https://steamcommunity.com/sharedfiles/filedetails/?id=3853825805) also routes machine output, and [Auto-Eject Compacted Blocks](https://steamcommunity.com/sharedfiles/filedetails/?id=3854715195) also moves full packs. Enabling both routing systems can change which destination wins.
+The lower-right badge shows the current count in gray and turns green at 20. It follows the design of [Compacted Stack Badge](https://steamcommunity.com/sharedfiles/filedetails/?id=3856169318).
+
+## Compatibility
+
+With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetails/?id=3832013611), leave your backpack on the wall hook and your tools in the toolbox inside it. They still pack bulk purchases and materials from dismantling ruined machines in the shop. Only tools you take with you work while scavenging.
+
+Use one badge mod at a time to avoid overlapping numbers. [Junker Tool Auto Packing](https://steamcommunity.com/sharedfiles/filedetails/?id=3853825805) also routes machine output, and [Auto-Eject Compacted Blocks](https://steamcommunity.com/sharedfiles/filedetails/?id=3854715195) also moves full packs. Enabling both routing systems can change which destination wins.
 
 ## Saves and removal
 

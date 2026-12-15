@@ -6,7 +6,7 @@ namespace BetterJunkerQoL;
 // Take a snapshot after each inventory change so moves never modify a live enumeration.
 internal sealed class Packing
 {
-    private readonly List<GameItem> tools = new();
+    private readonly List<GameItem> tools;
     private readonly GameGridInventory storage;
     private readonly GameGridInventory counter;
     private readonly GameGridInventory frontCounter;
@@ -26,27 +26,17 @@ internal sealed class Packing
         if (outside)
         {
             backpack = BackpackGrid(shop);
-            FindTools(shop.afterhourWindow);
+            tools = GraphUtils.FindAllChildrenType<GameItem>(shop.afterhourWindow, IsOwnedTool);
             return;
         }
 
         storage = shop.invElement;
         counter = shop.backInvinvElement;
         frontCounter = shop.frontInvinvElement;
-        FindTools(storage);
-        FindTools(counter);
-        FindTools(shop.showcaseElement);
-        FindTools(frontCounter);
-        // A desk toolbox can be in reach without occupying any of the four store grids.
-        if (WindowsHandler.current != null) FindTools(ToolboxHelper.FindToolboxInReach());
-    }
-
-    // Include tools inside owned toolboxes and bags, even when their windows are closed.
-    private void FindTools(GraphNodeStorage root)
-    {
-        if (root == null) return;
-        foreach (var tool in GraphUtils.FindAllChildrenType<GameItem>(root, IsOwnedTool))
-            if (!tools.Contains(tool)) tools.Add(tool);
+        // Store QoL includes the wall hook, cabinet and desk toolbox in the shop's owned items.
+        // The game includes discarded items too. Never put materials into a tool in the trash.
+        tools = shop.GetAllOwnedItems(includeAfterhour: false)
+            .FindAll(item => IsOwnedTool(item) && !GraphUtils.FindParentEquals(item, shop.trashInvElement));
     }
 
     private static bool IsOwnedTool(GameItem item) => Pack.KindOfTool(item) != null &&

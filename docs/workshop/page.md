@@ -22,6 +22,12 @@
 
   ![Shift+1 opens the Scrap Compactor’s six-by-three grid from toolbox slot 1.](04-shift.png)
 
+## Compatibility / 兼容性
+
+With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetails/?id=3832013611), leave your backpack on the wall hook and your tools in the toolbox inside it. They still pack bulk purchases and materials from dismantling ruined machines in the shop.
+
+使用[店铺便捷升级](https://steamcommunity.com/sharedfiles/filedetails/?id=3832013611)时，可以把工具箱放进背包，再把背包挂到墙上。店里批量买下的材料和拆解废旧机器掉落的材料，仍会自动打包到对应的工具里。
+
 [GitHub (MIT)](https://github.com/stanley50z/better-junker-qol) · Badge design / 角标设计参考 [Compacted Stack Badge](https://steamcommunity.com/sharedfiles/filedetails/?id=3856169318) by Liquid Bear
 
 ---
@@ -35,11 +41,11 @@ Steam hosts the four numbered PNGs in the Workshop gallery. The [description](de
 
 Suggested tags are `Mod`, `Quality of Life`, `Gameplay`, `Automation` and `Storage`.
 
-### Version 1.0.2 change note
+### Version 1.0.3 change note
 
-Press Shift plus the toolbox slot key to open a Junker tool in the shop. Purchased materials now pack on either side of the counter.
+Fixed auto-packing when the toolbox is inside a backpack on the wall hook.
 
-在店内按 Shift 加工具箱槽位键即可打开废料客工具的储物格。买下的材料在柜台两侧都能自动打包。
+修复了背包挂在墙上时，背包内的工具箱无法自动打包材料的问题。
 
 ### Release checks
 

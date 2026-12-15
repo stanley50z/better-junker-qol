@@ -78,6 +78,8 @@ static class Checks
         directory.Register();
         CheckToolbox();
         CheckPurchases();
+        CheckHookedBag(harmony);
+        CheckDiscardedTool();
         foreach (var id in Materials.Ids)
         {
             var kind = Pack.KindOfMaterial(id);
@@ -209,6 +211,111 @@ static class Checks
         Check(output.childItems.Count == 1 && Pack.GetCount(saved) == 2, "Unpatched machine uses its original output");
     }
 
+    // Model the owned-item list supplied by Store QoL without loading another mod in the test process.
+    private static GameSlotInventory rack;
+    private static void IncludeRack(List<GameItem> __result) =>
+        __result.AddRange(GraphUtils.FindAllChildrenType<GameItem>(rack, GeneralHelper.IsItemOwned));
+
+    // Recreate a batch purchase, followed by loose yields from dismantling on the counter.
+    private static void CheckHookedBag(Harmony harmony)
+    {
+        var shop = Shop();
+        var bag = new Item("backpack_small") { Grid = Grid.New(6, 6) };
+        bag.Grid.AddParent(bag);
+        ContainerHelper.InitBackpackItem(bag.Grid, bag);
+        var box = new Item("toolbox");
+        box.EnableTag(ToolboxHelper.TOOLBOX_TAG);
+        bag.Grid.UncheckedAccept(box);
+        var materials = new[] { "common_electronic", "scrap_metal", "wire" };
+        var tools = materials.Select(id => Tool(shop, Pack.KindOfMaterial(id))).ToArray();
+        for (int i = 0; i < tools.Length; i++)
+        {
+            shop.invElement.Expel(tools[i]);
+            Slot(box, i, tools[i]);
+        }
+        rack = OccupiedSlot(bag);
+        var owned = typeof(EmporiumEntry).GetMethod(nameof(EmporiumEntry.GetAllOwnedItems))!;
+        harmony.Patch(owned, postfix: new HarmonyMethod(typeof(Checks), nameof(IncludeRack)));
+        try
+        {
+            Check(tools.All(shop.GetAllOwnedItems().Contains), "The shop reports all three hooked tools as owned");
+            var batch = materials.Select(id => new Item(id) { unitValue = 12 }).ToArray();
+            foreach (var item in batch)
+            {
+                GeneralHelper.SetItemOwned(item, false);
+                shop.invElement.UncheckedAccept(item);
+            }
+            RunStore(shop);
+            Check(batch.All(i => !i.Destroyed), "Seller keeps the batch until purchase");
+            foreach (var item in batch) GeneralHelper.SetItemOwned(item);
+            RunStore(shop);
+            Check(batch.All(i => i.Destroyed) && tools.All(t => Pack.GetCount(t.Grid.childItems.Single()) == 1),
+                "Purchased batch reaches all three tools inside the hooked bag");
+            var giveYield = typeof(RuinedMachineHelper).GetMethod("GiveYield", BindingFlags.Static | BindingFlags.NonPublic)!;
+            foreach (var id in new[] { "scrap_metal", "common_electronic" })
+                giveYield.Invoke(null, new object[] { new Item("welder"), shop.backInvinvElement, id });
+            var spill = shop.backInvinvElement.childItems.Cast<Item>().ToArray();
+            Check(spill.Length == 2, "Ruined-machine output reached the counter");
+            RunStore(shop);
+            Check(spill.All(i => i.Destroyed) && tools.Select(t => Pack.GetCount(t.Grid.childItems.Single()))
+                .SequenceEqual(new[] { 2, 2, 1 }), "Dismantling spill reaches the organizer and compactor once");
+            var wire = Pack.KindOfMaterial("wire");
+            Check(new Packing(shop, false).TryProduce(wire, 16) &&
+                Pack.GetCount(tools[2].Grid.childItems.Single()) == 2, "Machine output finds the hooked toolbox too");
+            Check(!new Packing(shop, true).TryProduce(wire, 12),
+                "A toolbox left on the wall is unavailable during a trip");
+            bag.RemoveParent(rack);
+            rack = null;
+            shop.invElement.UncheckedAccept(bag);
+            Check(new Packing(shop, false).TryProduce(wire, 16) &&
+                Pack.GetCount(tools[2].Grid.childItems.Single()) == 3, "The same nested toolbox works in inventory");
+        }
+        finally
+        {
+            harmony.Unpatch(owned, HarmonyPatchType.Postfix, harmony.Id);
+            rack = null;
+        }
+    }
+
+    // The game still reports an owned tool after the player discards it.
+    private static void CheckDiscardedTool()
+    {
+        var shop = Shop();
+        var trash = new Item("trashcan") { Grid = Grid.New(6, 6) };
+        trash.Grid.AddParent(trash);
+        var trashSlot = OccupiedSlot(trash);
+        typeof(EmporiumEntry).GetProperty(nameof(shop.trashInvElement))!.SetValue(shop, trashSlot);
+        var tool = Tool(shop, Pack.KindOfMaterial("wire"));
+        shop.invElement.Expel(tool);
+        trash.Grid.UncheckedAccept(tool);
+        var wire = new Item("wire");
+        shop.invElement.UncheckedAccept(wire);
+        RunStore(shop);
+        Check(shop.GetAllOwnedItems().Contains(tool) && !wire.Destroyed && tool.Grid.childItems.Count == 0,
+            "Keep materials out of discarded tools");
+    }
+
+    // Build the game's single-item slot without its scene components.
+    private static GameSlotInventory OccupiedSlot(Item item)
+    {
+        var slot = (GameSlotInventory)RuntimeHelpers.GetUninitializedObject(typeof(GameSlotInventory));
+        typeof(TagSystem).GetProperty(nameof(slot.dict))!.SetValue(slot, new TagSystem().dict);
+        typeof(GameSlotInventory).GetField("currentItem", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(slot, item);
+        item?.AddParent(slot);
+        return slot;
+    }
+
+    // Number a slot as the game does so toolbox lookup uses its real ordering.
+    private static void Slot(Item box, int i, Item tool)
+    {
+        var slot = OccupiedSlot(tool);
+        slot.identifier = ToolboxHelper.TOOLBOX_SLOT_ID_PREFIX + i;
+        slot.EnableTag(ToolboxHelper.TOOLBOX_SLOT_TAG);
+        slot.AddParent(box);
+        box.Slots.Add(slot);
+    }
+
     // The slot number selects a tool even when earlier slots are empty or the toolbox is closed.
     private static void CheckToolbox()
     {
@@ -218,22 +325,10 @@ static class Checks
         press.EnableTag(Pack.TOOL_TAG);
         var spooler = new Item(Pack.WIRE_SPOOLER_ID);
         spooler.EnableTag(Pack.TOOL_TAG);
-        void Slot(int i, Item tool)
-        {
-            var slot = (GameSlotInventory)RuntimeHelpers.GetUninitializedObject(typeof(GameSlotInventory));
-            typeof(TagSystem).GetProperty(nameof(slot.dict))!.SetValue(slot, new TagSystem().dict);
-            slot.identifier = ToolboxHelper.TOOLBOX_SLOT_ID_PREFIX + i;
-            slot.EnableTag(ToolboxHelper.TOOLBOX_SLOT_TAG);
-            slot.AddParent(box);
-            typeof(GameSlotInventory).GetField("currentItem", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .SetValue(slot, tool);
-            tool?.AddParent(slot);
-            box.Slots.Add(slot);
-        }
-        Slot(2, new Item("screwdriver"));
-        Slot(1, null);
-        Slot(0, press);
-        Slot(3, spooler);
+        Slot(box, 2, new Item("screwdriver"));
+        Slot(box, 1, null);
+        Slot(box, 0, press);
+        Slot(box, 3, spooler);
         Check(Packing.ToolInSlot(box, 0) == press, "Slot 1 finds the scrap compactor without equipping it");
         Check(Packing.ToolInSlot(box, 1) == null && Packing.ToolInSlot(box, 2) == null,
             "Empty and ordinary slots keep the game's shortcut");
@@ -269,17 +364,14 @@ static class Checks
     private static void CheckBackpack()
     {
         var trip = Shop();
-        var slot = (GameSlotInventory)RuntimeHelpers.GetUninitializedObject(typeof(GameSlotInventory));
-        trip.afterhourPocketSlotInvBackpack = slot;
-        trip.afterhourWindow = Window(slot);
-        trip.afterhourInventory = Grid.New(6, 3);
         var bag = new Item("satchel") { Grid = Grid.New(6, 3) };
         typeof(GameItem).GetProperty(nameof(bag.contentWindow))!.SetValue(bag, Window(bag.Grid));
         bag.Grid.AddParent(bag);
         ContainerHelper.InitBackpackItem(bag.Grid, bag);
-        typeof(GameSlotInventory).GetField("currentItem", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .SetValue(slot, bag);
-        bag.AddParent(slot);
+        var slot = OccupiedSlot(bag);
+        trip.afterhourPocketSlotInvBackpack = slot;
+        trip.afterhourWindow = Window(slot);
+        trip.afterhourInventory = Grid.New(6, 3);
 
         var wire = Pack.KindOfMaterial("wire");
         var tool = Tool(trip, wire);
@@ -356,6 +448,7 @@ sealed class Materials : Directory<GameItem>
         foreach (var id in Ids)
         {
             var kind = Pack.KindOfMaterial(id);
+            Add(id, () => new Item(id) { uniqueId = 1, unitValue = kind.materialValue });
             Add(kind.compactedId, () => Block(kind, 1));
         }
     }
