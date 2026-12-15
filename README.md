@@ -6,6 +6,19 @@ Junker tools in [Probably Stolen](https://store.steampowered.com/app/4348910/) a
 
 The mod's source code is available under the [MIT License](LICENSE). Game code and assets belong to their respective owners.
 
+## Feature switches
+
+Open **Mods → Better Junker QoL → gear → Features**. Choose the switches you want and press **Apply**. All four start on and apply across saves.
+
+| Switch | When off |
+| --- | --- |
+| Auto-pack materials | Loose items stay loose. Machines and scavenging use their normal output rules. |
+| Unload full packs at 20 | Full packs stay in the tool. You can still pack automatically. |
+| Show pack counts | The mod hides its count badges. |
+| Open tools with Shift + slot | The game handles toolbox keys as usual. |
+
+You can turn off auto-packing and still unload packs you fill by hand. Turning off a switch leaves items where they are. The game stores the switches in `ModConfigs/better_junker_qol.json` under the diagnostics folder below.
+
 ## What changes
 
 Each tool works independently. You can leave it inside a toolbox in your backpack.
@@ -30,7 +43,7 @@ The lower-right badge shows the current count in gray and turns green at 20. It 
 
 With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetails/?id=3832013611), leave your backpack on the wall hook and your tools in the toolbox inside it. They still pack bulk purchases and materials from dismantling ruined machines in the shop. Only tools you take with you work while scavenging.
 
-Use one badge mod at a time to avoid overlapping numbers. [Junker Tool Auto Packing](https://steamcommunity.com/sharedfiles/filedetails/?id=3853825805) also routes machine output, and [Auto-Eject Compacted Blocks](https://steamcommunity.com/sharedfiles/filedetails/?id=3854715195) also moves full packs. Enabling both routing systems can change which destination wins.
+Turn off **Show pack counts** if another mod draws badges. [Junker Tool Auto Packing](https://steamcommunity.com/sharedfiles/filedetails/?id=3853825805) also routes machine output, and [Auto-Eject Compacted Blocks](https://steamcommunity.com/sharedfiles/filedetails/?id=3854715195) also moves full packs. Turn off the corresponding switch here to let the other mod handle that job.
 
 ## Saves and removal
 

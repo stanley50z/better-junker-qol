@@ -18,26 +18,45 @@ internal static class Badges
     {
         if (__instance.isDebugMenu || __instance.modifiedState == null || Pack.KindOfCompacted(__instance) == null)
             return;
-        if (!active.TryGetValue(__instance, out var badge))
-            active.Add(__instance, badge = new Badge(__instance.middle));
-        badge.Show(Pack.GetCount(__instance), __instance.background.image.enabled);
+        if (!ModEntry.ShowCounts.Value)
+        {
+            active[__instance] = null;
+            return;
+        }
+        if (!active.TryGetValue(__instance, out var badge) || badge == null)
+            active[__instance] = badge = new Badge(__instance.middle);
+        badge.Show(__instance);
     }
 
     // During a drag the original item is hidden until dropped or cancelled.
     [HarmonyPostfix, HarmonyPatch(typeof(GameItemElement), nameof(GameItemElement.ToggleBackground))]
     private static void Visibility(GameItemElement __instance, bool enabled)
     {
-        if (active.TryGetValue(__instance, out var badge)) badge.Root.gameObject.SetActive(enabled);
+        if (active.TryGetValue(__instance, out var badge)) badge?.SetActive(enabled);
     }
 
     // Destroying the item also destroys its child nodes.
     [HarmonyPrefix, HarmonyPatch(typeof(GameItemElement), nameof(GameItemElement.Destroy))]
     private static void Forget(GameItemElement __instance) => active.Remove(__instance);
 
+    // Keep track of packs while counts are off so Apply can redraw existing items immediately.
+    internal static void SetVisible(bool visible)
+    {
+        foreach (var item in new List<GameItemElement>(active.Keys))
+        {
+            if (item.IsDestroyed()) active.Remove(item);
+            else if (visible) Refresh(item);
+            else
+            {
+                active[item]?.Remove();
+                active[item] = null;
+            }
+        }
+    }
+
     internal static void Clear()
     {
-        foreach (var badge in active.Values)
-            if (badge.Root != null) Object.Destroy(badge.Root.gameObject);
+        SetVisible(false);
         active.Clear();
     }
 
@@ -45,9 +64,14 @@ internal static class Badges
     private sealed class Badge
     {
         private static readonly Color32 Ink = new(26, 11, 12, 255);
-        internal readonly TreeNodeRender Root;
+        private readonly TreeNodeRender Root;
         private readonly TreeNodeRender fill;
         private readonly TextMeshProUGUI label;
+
+        internal void Remove()
+        {
+            if (Root != null) Object.Destroy(Root.gameObject);
+        }
 
         internal Badge(TreeNodeRender parent)
         {
@@ -67,8 +91,11 @@ internal static class Badges
             label.enabled = true;
         }
 
-        internal void Show(int count, bool visible)
+        internal void SetActive(bool visible) => Root.gameObject.SetActive(visible);
+
+        internal void Show(GameItemElement item)
         {
+            int count = Pack.GetCount(item);
             float side = UISettings.current.gridSize + 2;
             var rect = Root.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, 0);
@@ -79,7 +106,7 @@ internal static class Badges
                 ? new Color32(68, 220, 158, 255) : new Color32(166, 165, 170, 255);
             label.fontSize = Mathf.Floor(side * 0.7f);
             label.text = count.ToString();
-            Root.gameObject.SetActive(visible);
+            SetActive(item.background.image.enabled);
         }
 
         private static TreeNodeRender Square(TreeNodeRender parent, float inset, Color color)

@@ -9,6 +9,7 @@
     <ModDir>$(GameDir)/Mods/BetterJunkerQoL</ModDir>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="BetterJunkerQoL.Tests" />
     <Reference Include="Assembly-CSharp;0Harmony;UnityEngine;UnityEngine.CoreModule;UnityEngine.InputLegacyModule;UnityEngine.UI;UnityEngine.UIModule;Unity.TextMeshPro">
       <HintPath>$(Managed)/%(Identity).dll</HintPath>
       <Private>false</Private>

@@ -16,10 +16,28 @@ public sealed class ModEntry : IMod
     private static bool ready, pending, takingOne;
     private static bool Outside => MapUIManager.Instance != null && MapUIManager.Instance.isOutside;
 
-    public void Init(ModManifest manifest) => log = new ModLog(manifest);
+    internal static ConfigEntry<bool> AutoPack, UnloadFull, ShowCounts, SlotShortcut;
+
+    // The Mods menu saves these four switches across runs.
+    public void Init(ModManifest manifest)
+    {
+        log = new ModLog(manifest);
+        var config = ModHelper.GetConfig(manifest.ID);
+        AutoPack = config.Define("auto_pack", true, "Features", () => "Auto-pack materials",
+            () => "Pack loose materials, purchases, machine output and scavenged finds into matching tools.");
+        UnloadFull = config.Define("unload_full", true, "Features", () => "Unload full packs at 20",
+            () => "Move full packs to storage, then the counter, or to your backpack while scavenging.");
+        ShowCounts = config.Define("show_counts", true, "Features", () => "Show pack counts",
+            () => "Show the count on each pack and turn it green at 20.");
+        SlotShortcut = config.Define("slot_shortcut", true, "Features", () => "Open tools with Shift + slot",
+            () => "Hold Shift and press a toolbox slot key in the shop to open or close the tool.");
+    }
 
     public void OnEnable()
     {
+        AutoPack.OnChanged += AutomationChanged;
+        UnloadFull.OnChanged += AutomationChanged;
+        ShowCounts.OnChanged += Badges.SetVisible;
         ModHook.OnGameLoadedInit += ResetRun;
         ModHook.OnGameLoadedLate += StartRun;
         ModHook.OnNewGameStarted += NewRun;
@@ -30,6 +48,9 @@ public sealed class ModEntry : IMod
 
     public void OnDisable()
     {
+        AutoPack.OnChanged -= AutomationChanged;
+        UnloadFull.OnChanged -= AutomationChanged;
+        ShowCounts.OnChanged -= Badges.SetVisible;
         ModHook.OnGameLoadedInit -= ResetRun;
         ModHook.OnGameLoadedLate -= StartRun;
         ModHook.OnNewGameStarted -= NewRun;
@@ -48,6 +69,7 @@ public sealed class ModEntry : IMod
         withdrawn.Clear();
     }
 
+    private static void AutomationChanged(bool _) => ToolsChanged();
     private static void NewRun(string _) => StartRun();
     private static void Arrived(string _) => Schedule();
     private static void StartRun()
@@ -119,7 +141,7 @@ public sealed class ModEntry : IMod
     [HarmonyPrefix, HarmonyPatch(typeof(DeconstructorHelper), "TryPack")]
     private static bool Deconstructed(Pack.Kind kind, long unitValue, ref bool __result)
     {
-        if (!ready || Outside || !Production.TryProduce(kind, unitValue))
+        if (!ready || !AutoPack.Value || Outside || !Production.TryProduce(kind, unitValue))
             return true;
         __result = true;
         return false;
@@ -129,7 +151,7 @@ public sealed class ModEntry : IMod
     [HarmonyPrefix, HarmonyPatch(typeof(RecyclerHelper), "PlaceMade")]
     private static bool Recycled(GameItem made)
     {
-        if (!ready || Outside || !CanPackNew(made)) return true;
+        if (!ready || !AutoPack.Value || Outside || !CanPackNew(made)) return true;
         return !Production.TryPackNew(made);
     }
 
@@ -137,7 +159,7 @@ public sealed class ModEntry : IMod
     [HarmonyPostfix, HarmonyPatch(typeof(RunStats), nameof(RunStats.OnScavengedItems))]
     private static void Scavenged(List<GameItem> items)
     {
-        if (!ready || !Outside || items == null) return;
+        if (!ready || !AutoPack.Value || !Outside || items == null) return;
         var packing = new Packing(EmporiumEntry.Instance, true);
         items.RemoveAll(item => CanPackNew(item) && packing.TryPackNew(item));
     }
@@ -151,7 +173,7 @@ public sealed class ModEntry : IMod
     private static void Update()
     {
         production = null;
-        if (!ready || !pending || EmporiumEntry.Instance == null ||
+        if (!ready || !pending || (!AutoPack.Value && !UnloadFull.Value) || EmporiumEntry.Instance == null ||
             (ItemMouseDragHandler.current != null && ItemMouseDragHandler.current.IsDraggingItem) ||
             (ItemMultiSelectHandler.current != null && ItemMultiSelectHandler.current.IsGroupDragging)) return;
         pending = false;
@@ -171,7 +193,7 @@ public sealed class ModEntry : IMod
     [HarmonyPrefix, HarmonyPatch(typeof(ToolboxHelper), nameof(ToolboxHelper.TryToggleEquipSlot))]
     private static bool OpenToolboxSlot(int slotIndex)
     {
-        if (!ready || Outside || PlayerStore.Instance.playerLocation != PlayerStore.PlayerLocation.IN_STORE ||
+        if (!ready || !SlotShortcut.Value || Outside || PlayerStore.Instance.playerLocation != PlayerStore.PlayerLocation.IN_STORE ||
             (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))) return true;
 
         var tool = Packing.ToolInSlot(ToolboxHelper.FindToolboxInReach(), slotIndex);

@@ -22,6 +22,13 @@
 
   ![Shift+1 opens the Scrap Compactor’s six-by-three grid from toolbox slot 1.](04-shift.png)
 
+## Settings / 功能设置
+
+In the Mods menu, select Better Junker QoL and click the gear. Switch auto-packing, unloading at 20, pack counts and Shift + slot shortcuts on or off independently. Click Apply to save your choices across all saves.\
+在模组菜单中选中 Better Junker QoL，点击齿轮，即可分别开关自动打包、满 20 自动移出、数量角标和 Shift + 槽位快捷键。点击「应用」后，设置对所有存档生效。
+
+![Better Junker QoL settings for auto-packing, unloading, count badges and toolbox shortcuts.](05-junker-settings.png)
+
 ## Compatibility / 兼容性
 
 With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetails/?id=3832013611), leave your backpack on the wall hook and your tools in the toolbox inside it. They still pack bulk purchases and materials from dismantling ruined machines in the shop.
@@ -37,20 +44,18 @@ With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetail
 
 Update [Better Junker QoL on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856495532) using app ID `4348910` and published file ID `3856495532`. The 1280×720 [cover](preview.png) and four annotated images use screenshots from a disposable run on 1.0.1.5 with the Simplified Chinese interface. Game content in the screenshots belongs to its owners and is outside the mod’s MIT license.
 
-Steam hosts the four numbered PNGs in the Workshop gallery. The [description](description.bbcode) uses those same images under the four bullets. After replacing an image, verify its URL in the description and check the signed-out page.
+Steam hosts five numbered PNGs in the Workshop gallery. The [description](description.bbcode) uses the first four under the feature bullets and the fifth under Settings. The settings screenshot shows the in-game Mods menu on version 1.0.4. After replacing an image, verify its URL in the description and check the signed-out page.
 
 Suggested tags are `Mod`, `Quality of Life`, `Gameplay`, `Automation` and `Storage`.
 
-### Version 1.0.3 change note
+### Version 1.0.4 change note
 
-Fixed auto-packing when the toolbox is inside a backpack on the wall hook.
-
-修复了背包挂在墙上时，背包内的工具箱无法自动打包材料的问题。
+1.0.4 - Added separate switches for auto-packing, unloading at 20, pack counts and Shift + slot shortcuts. 新增独立开关，可分别控制自动打包、满 20 自动移出、数量角标和 Shift + 槽位快捷键。
 
 ### Release checks
 
 - Stage only `BetterJunkerQoL.dll` and [manifest.xml](../../manifest.xml). Check `mod-scan better_junker_qol` for a matching game version and no flags or capabilities.
 - Keep visibility `0` for updates to the public item. Verify the downloaded copy against the staged files. See [Steam’s Workshop implementation guide](https://partner.steamgames.com/doc/features/workshop/implementation) for upload fields.
-- The in-game title remains **Better Junker QoL**. The four inline images are separate from the Workshop cover.
+- The in-game title remains **Better Junker QoL**. The five inline images are separate from the Workshop cover.
 
 </details>

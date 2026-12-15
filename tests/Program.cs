@@ -7,12 +7,13 @@ using Pack = MaterialCompactorHelper;
 
 var game = Environment.GetEnvironmentVariable("PROBABLY_STOLEN_DIR")!;
 var managed = Path.Join(game, "Probably Stolen_Data", "Managed");
+var folder = Path.Join(game, "Mods", "BetterJunkerQoL");
 AssemblyLoadContext.Default.Resolving += (context, name) =>
 {
-    var path = Path.Join(managed, name.Name + ".dll");
+    var path = Path.Join(name.Name == "BetterJunkerQoL" ? folder : managed, name.Name + ".dll");
     return File.Exists(path) ? context.LoadFromAssemblyPath(path) : null;
 };
-Checks.Run(Path.Join(game, "Mods", "BetterJunkerQoL"));
+Checks.Run(folder);
 
 // Exercise the installed game's loader checks and packing code in a separate process.
 static class Checks
@@ -37,7 +38,8 @@ static class Checks
         Check(!scan.Refused && scan.MethodsScanned > 0 && scan.Capabilities.Count == 0 &&
               scan.Pending.Count == 0 && manifest.Capabilities.Count == 0,
               $"Scanner checked {scan.MethodsScanned} methods, no capabilities or flags {scan.Error} {scan.FormatFindings()}");
-        var assembly = Assembly.LoadFrom(dll);
+        var assembly = typeof(ModEntry).Assembly;
+        Check(assembly.Location == dll, "Loaded the scanned binary");
         Check(assembly.GetTypes().Count(t => typeof(IMod).IsAssignableFrom(t)) == 1, "One mod entry");
         var targets = new HashSet<MethodInfo>();
         var harmony = new Harmony("better_junker_qol.tests");
@@ -72,10 +74,24 @@ static class Checks
         Check(targets.Count > 0, $"Resolved {targets.Count} game methods and patch bindings");
         Check(harmony.GetPatchedMethods().Count() == 3, "Applied count, deconstructor and recycler patches");
 
+        // Skip Unity's file paths and JSON while exercising the real settings and callbacks.
+        var unity = new Harmony("better_junker_qol.tests.unity");
+        foreach (string method in new[] { "Load", "Save" })
+            unity.Patch(AccessTools.Method(typeof(ModConfig), method), transpiler: new HarmonyMethod(typeof(Checks), nameof(SkipConfigIO)));
+        unity.Patch(AccessTools.Method(typeof(UnityEngine.Debug), "Log", new[] { typeof(object) }),
+            prefix: new HarmonyMethod(typeof(Checks), nameof(NoOp)));
+        var mod = new ModEntry();
+        mod.Init(manifest);
+        mod.OnEnable();
+        var config = ModConfig.Find(manifest.ID);
+        Check(config.Entries.Count == 4 && config.Sections.Single() == "Features" &&
+            config.Entries.All(e => e is ConfigEntry<bool> { Value: true } && !e.RequiresRestart),
+            "Four enabled feature switches in one Mods menu list");
         UISettings.current = (UISettings)RuntimeHelpers.GetUninitializedObject(typeof(UISettings));
         UISettings.current.gridSize = 16;
         var directory = (Materials)RuntimeHelpers.GetUninitializedObject(typeof(Materials));
         directory.Register();
+        CheckFeatures();
         CheckToolbox();
         CheckPurchases();
         CheckHookedBag(harmony);
@@ -191,6 +207,14 @@ static class Checks
         var make = typeof(DeconstructorHelper).GetMethod("TryPack", hidden)!;
         make.Invoke(null, new object[] { output, wire, 54L });
         var recycle = typeof(RecyclerHelper).GetMethod("PlaceMade", hidden)!;
+        ModEntry.AutoPack.Set(false);
+        var looseOutput = new Item("wire");
+        recycle.Invoke(null, new object[] { output, looseOutput });
+        make.Invoke(null, new object[] { output, wire, 11L });
+        Check(looseOutput.parentInventory == output && output.childItems.Count == 2 &&
+            Pack.GetCount(machineTool.Grid.childItems.Single()) == 1, "Both machines use normal output with auto-pack off");
+        foreach (var item in output.childItems.ToArray()) output.Expel(item);
+        ModEntry.AutoPack.Set(true);
         var produced = new Item("wire") { unitValue = 11 };
         recycle.Invoke(null, new object[] { output, produced });
         var saved = machineTool.Grid.childItems.Single();
@@ -202,13 +226,60 @@ static class Checks
         output.Expel(unmatched);
         var copy = SaveManager.EncodeNodes(saved);
         copy.Single().OnBeforeSerialize();
+        mod.OnDisable();
         harmony.UnpatchAll(harmony.Id);
-        Check(!harmony.GetPatchedMethods().Any(), "Removed test patches");
+        Check(!harmony.GetPatchedMethods().Any(), "Removed gameplay patches");
         copy.Single().OnAfterDeserialize();
         var restored = SaveManager.DecodeNodes(copy);
         Check(restored.unitValue == 65 && Pack.GetCount(restored) == 2, "Game reloads a saved pack after unpatching");
         make.Invoke(null, new object[] { output, wire, 54L });
         Check(output.childItems.Count == 1 && Pack.GetCount(saved) == 2, "Unpatched machine uses its original output");
+    }
+
+    private static bool NoOp() => false;
+    private static IEnumerable<CodeInstruction> SkipConfigIO(IEnumerable<CodeInstruction> instructions) =>
+        new[] { new CodeInstruction(System.Reflection.Emit.OpCodes.Ret) };
+
+    // A player can keep manual packing, automatic unloading, or both independently.
+    private static void CheckFeatures()
+    {
+        var shop = Shop();
+        var wire = Pack.KindOfMaterial("wire");
+        var tool = Tool(shop, wire);
+        var block = Materials.Block(wire, 19);
+        tool.Grid.UncheckedAccept(block);
+        var loose = new Item("wire");
+        shop.invElement.UncheckedAccept(loose);
+        ModEntry.UnloadFull.Set(false);
+        RunStore(shop);
+        Check(loose.Destroyed && Pack.GetCount(block) == 20 && block.parentInventory == tool.Grid,
+            "Auto-pack still fills a pack when unloading is off");
+        ModEntry.AutoPack.Set(false);
+        var spare = new Item("wire");
+        shop.invElement.UncheckedAccept(spare);
+        RunStore(shop);
+        Check(!spare.Destroyed && block.parentInventory == tool.Grid, "Both automation switches off leave items alone");
+        ModEntry.UnloadFull.Set(true);
+        RunStore(shop);
+        Check(!spare.Destroyed && block.parentInventory == shop.invElement, "Unload at 20 works without auto-pack");
+        ModEntry.AutoPack.Set(true);
+        ModEntry.ShowCounts.Set(false);
+        var element = (GameItemElement)RuntimeHelpers.GetUninitializedObject(typeof(GameItemElement));
+        element.identifier = block.identifier;
+        element.modifiedState = block.modifiedState;
+        AccessTools.Method(typeof(Badges), "Refresh").Invoke(null, new object[] { element });
+        AccessTools.Method(typeof(Badges), "Visibility").Invoke(null, new object[] { element, true });
+        var badges = (System.Collections.IDictionary)AccessTools.Field(typeof(Badges), "active").GetValue(null);
+        Check(badges.Contains(element) && badges[element] == null, "Hidden counts track packs without drawing a badge after a drag");
+        AccessTools.Method(typeof(Badges), "Forget").Invoke(null, new object[] { element });
+        ModEntry.SlotShortcut.Set(false);
+        AccessTools.Method(typeof(ModEntry), "StartRun").Invoke(null, null);
+        Check((bool)AccessTools.Method(typeof(ModEntry), "OpenToolboxSlot").Invoke(null, new object[] { 0 }),
+            "Disabled shortcut passes the slot key through to the game");
+        RunStore(shop);
+        Check(spare.Destroyed && !ModEntry.ShowCounts.Value, "Packing works with badges and shortcuts off");
+        ModEntry.ShowCounts.Set(true);
+        ModEntry.SlotShortcut.Set(true);
     }
 
     // Model the owned-item list supplied by Store QoL without loading another mod in the test process.

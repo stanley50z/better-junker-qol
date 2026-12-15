@@ -2,12 +2,16 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <OutputType>Exe</OutputType>
+    <AssemblyName>BetterJunkerQoL.Tests</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <GameDir Condition="'$(GameDir)' == ''">$(PROBABLY_STOLEN_DIR)</GameDir>
     <Managed>$(GameDir)/Probably Stolen_Data/Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/Packing.cs" />
+    <Reference Include="BetterJunkerQoL">
+      <HintPath>../bin/Release/netstandard2.1/BetterJunkerQoL.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- The player ships the Mono build. Run patch installation with the same release for .NET 8. -->
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <Reference Include="Assembly-CSharp;UnityEngine.CoreModule;UnityEngine;UnityEngine.UI">

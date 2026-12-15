@@ -79,6 +79,7 @@ internal sealed class Packing
     {
         if (tools.Count == 0) return;
         foreach (var tool in tools) Unload(tool);
+        if (!ModEntry.AutoPack.Value) return;
         PackLoose(storage ?? ground, withdrawn);
         PackLoose(counter, withdrawn);
         // Bulk purchases can leave owned materials on the front counter when the back is full.
@@ -113,6 +114,7 @@ internal sealed class Packing
     // On a trip the backpack is the only destination. In the shop the counter takes overflow.
     private void Unload(GameItem tool)
     {
+        if (!ModEntry.UnloadFull.Value) return;
         var destination = backpack ?? storage;
         if (destination == null) return;
         var source = Pack.GetGrid(tool);
