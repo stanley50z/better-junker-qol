@@ -1,0 +1,50 @@
+# Better Junker QoL
+
+Junker tools in [Probably Stolen](https://store.steampowered.com/app/4348910/) automatically pack materials and unload full packs at 20 units.
+
+[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856495532), enable **Better Junker QoL** in the Mods menu and restart the game. Built against game version 1.0.1.5.
+
+The mod's source code is available under the [MIT License](LICENSE). Game code and assets belong to their respective owners.
+
+## What changes
+
+Each tool works independently. You can leave it inside an owned toolbox or bag.
+
+| Tool | Materials |
+| --- | --- |
+| Scrap Compactor | Scrap metal and junk |
+| Parts Organizer | Common electronics and metal screws |
+| Wire Spooler | Wire and printer filament |
+
+The mod packs eligible loose materials in your inventory, on either side of the counter and inside the tools. A seller’s items stay loose until you buy them. The mod also handles new recycler and deconstructor output and scavenged materials. Without a matching tool or space in it, machines use their normal output rules. The mod leaves machine inputs, pinned items and stolen loose materials alone. A unit taken out by hand stays loose until you move it or reload.
+
+In the store, a full pack of 20 goes to main storage first, then your side of the counter. **Check the counter before using Sell All.** If neither grid has a free 3×3 space, the pack stays in the tool until you clear space.
+
+While scavenging, each carried tool moves its full packs into your equipped backpack. If you have no backpack or the pack won't fit, the tool keeps it. The mod retries when you equip a backpack or clear a 3×3 space. Any blocks still in your tools follow the store rules when you return.
+
+In the store, hold **Shift** and press a toolbox slot key to open or close that tool’s inventory. For example, put the Scrap Compactor in slot 1 and press **Shift+1** to open its 6×3 grid. The toolbox can stay closed. Pressing **1** alone still equips the tool. The shortcut follows your toolbox key bindings.
+
+The lower-right badge shows the current count in gray and turns green at 20. It follows the design of [Compacted Stack Badge](https://steamcommunity.com/sharedfiles/filedetails/?id=3856169318). Use one badge mod at a time to avoid overlapping numbers. [Junker Tool Auto Packing](https://steamcommunity.com/sharedfiles/filedetails/?id=3853825805) also routes machine output, and [Auto-Eject Compacted Blocks](https://steamcommunity.com/sharedfiles/filedetails/?id=3854715195) also moves full packs. Enabling both routing systems can change which destination wins.
+
+## Saves and removal
+
+The game saves ordinary packed items, counts, values and locations. Disabling the mod stops automation and removes the shortcuts and badges. It leaves previously packed items where they are. No custom save fields or extra permissions are needed. Disable the mod and restart before removing its folder.
+
+## Build and check
+
+Set `PROBABLY_STOLEN_DIR` to the folder containing the game executable. From this folder, run the following with the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), which builds the mod and runs the checks.
+
+```sh
+dotnet build -c Release
+dotnet run --project tests -c Release
+```
+
+The build installs only the DLL and manifest into `Mods/BetterJunkerQoL`. Pass `-p:InstallMod=false` to build without installing. The tests inspect the installed copy, so build with installation before testing.
+
+The checks use the game's manifest parser, scanner, grid search, compaction and save routines in a separate process with stand-ins for rendering. The tests use [Harmony 2.4.2 for .NET](https://www.nuget.org/packages/Lib.Harmony/2.4.2) to run the count and machine patches. The mod uses the game's own copy. The tests check all patch signatures, reload an in-memory save after removing the test patches and leave player saves alone.
+
+For a live check, use a disposable save. Put a Scrap Compactor in toolbox slot 1 and close the toolbox. Check that **1** equips it and **Shift+1** opens its inventory. Buy scrap from the counter and check that the count increases only after purchase. Add a 20th unit and check the green badge and destination. Repeat with storage blocked, then both grids blocked. Clear a 3×3 space and confirm the same block moves. Save, disable, restart and reload the copy to verify the pack remains usable.
+
+## Diagnostics
+
+On Windows, open `%USERPROFILE%/AppData/LocalLow/Questing Goose Studio/Probably Stolen/`. Search `Player.log` and `Player-prev.log` for `[Better Junker QoL]` and exception stacks. Inventory processing errors go through the game's mod logger with their stack traces. The loader records its decision in `mod-audit.log`. Preserve these logs before another restart. No separate native dump directory was found on the tested install.
