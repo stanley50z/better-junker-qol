@@ -37,6 +37,15 @@ With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetail
 
 [GitHub (MIT)](https://github.com/stanley50z/better-junker-qol) · Badge design / 角标设计参考 [Compacted Stack Badge](https://steamcommunity.com/sharedfiles/filedetails/?id=3856169318) by Liquid Bear
 
+## My other mods / 我的其他模组
+
+- [Cross-Tab Hoppers / 跨页料斗](https://steamcommunity.com/sharedfiles/filedetails/?id=3854637658)\
+  Move items across all tabs in a container. / 让料斗跨页取放物品。
+- [Better Phonebook / 电话簿优化](https://steamcommunity.com/sharedfiles/filedetails/?id=3856703445)\
+  Skip the ringing and set up automatic orders. / 跳过响铃，按需开启自动订货。
+- [Drag Batteries from Chargers / 直接从充能器拖出电池](https://steamcommunity.com/sharedfiles/filedetails/?id=3858062919)\
+  Take one battery without opening the charger. / 无需打开充能器就能取出一节电池。
+
 ---
 
 <details>
