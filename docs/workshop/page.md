@@ -55,7 +55,7 @@ Suggested tags are `Mod`, `Quality of Life`, `Gameplay`, `Automation` and `Stora
 ### Release checks
 
 - Stage only `BetterJunkerQoL.dll` and [manifest.xml](../../manifest.xml). Check `mod-scan better_junker_qol` for a matching game version and no flags or capabilities.
-- Keep visibility `0` for updates to the public item. Verify the downloaded copy against the staged files. See [Steam’s Workshop implementation guide](https://partner.steamgames.com/doc/features/workshop/implementation) for upload fields.
+- From the mods library root, use `python tools/workshop.py 3856495532` for [Better Junker QoL](https://steamcommunity.com/sharedfiles/filedetails/?id=3856495532). Pass the staged folder to `--content` and the release summary to `--note`. Review the preview before adding `--submit`. Run again with only the ID and `--verify <folder>` to check the download.
 - The in-game title remains **Better Junker QoL**. The five inline images are separate from the Workshop cover.
 
 </details>
