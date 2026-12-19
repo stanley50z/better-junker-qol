@@ -45,6 +45,8 @@ With [Store QoL Upgrade Suite](https://steamcommunity.com/sharedfiles/filedetail
   Skip the ringing and set up automatic orders. / 跳过响铃，按需开启自动订货。
 - [Drag Batteries from Chargers / 直接从充能器拖出电池](https://steamcommunity.com/sharedfiles/filedetails/?id=3858062919)\
   Take one battery without opening the charger. / 无需打开充能器就能取出一节电池。
+- [Better Counter / 卖货优化](https://steamcommunity.com/sharedfiles/filedetails/?id=3858717094)\
+  Fill the counter for a buyer in one click. / 一键为顾客上架。
 
 ---
 
