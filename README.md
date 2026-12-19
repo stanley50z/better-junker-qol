@@ -2,7 +2,7 @@
 
 Junker tools in [Probably Stolen](https://store.steampowered.com/app/4348910/) automatically pack materials and unload full packs at 20 units.
 
-[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856495532), enable **Better Junker QoL** in the Mods menu and restart the game. Built against game version 1.0.1.5.
+[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3856495532), enable **Better Junker QoL** in the Mods menu and restart the game. Built against game version 1.0.1.6.
 
 The mod's source code is available under the [MIT License](LICENSE). Game code and assets belong to their respective owners.
 
