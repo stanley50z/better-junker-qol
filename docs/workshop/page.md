@@ -2,8 +2,8 @@
 
 ![Workshop cover showing the three Junker tools and their full packs of 20.](preview.png)
 
-- **Auto-pack materials.** Each Junker tool you own packs matching materials from your inventory and the counter. A seller’s items stay loose until you buy them.\
-  **自动打包。**废料客工具会自动打包物品栏和柜台上的对应材料。卖家的材料买下后才会打包。
+- **Auto-pack materials.** Each Junker tool you own packs matching materials from your inventory and the counter. While selling, your counter items stay loose. Materials you buy still pack automatically.\
+  **自动打包。**废料客工具会自动打包物品栏和柜台上的对应材料。出售时，柜台上待售的材料不会被打包，买下的材料仍会自动打包。
 
   ![Three pieces of scrap metal on the counter and three in inventory become one block of six in the Scrap Compactor.](01-auto-pack.png)
 

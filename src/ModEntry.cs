@@ -12,6 +12,7 @@ public sealed class ModEntry : IMod
 {
     private static ModLog log;
     private static readonly HashSet<GameItem> withdrawn = new();
+    private static readonly HashSet<GameItem> purchases = new();
     private static Packing production;
     private static bool ready, pending, takingOne;
     private static bool Outside => MapUIManager.Instance != null && MapUIManager.Instance.isOutside;
@@ -67,6 +68,7 @@ public sealed class ModEntry : IMod
         ready = pending = takingOne = false;
         production = null;
         withdrawn.Clear();
+        purchases.Clear();
     }
 
     private static void AutomationChanged(bool _) => ToolsChanged();
@@ -122,10 +124,14 @@ public sealed class ModEntry : IMod
     [HarmonyPostfix, HarmonyPatch(typeof(GameSlotInventory), nameof(GameSlotInventory.Expel))]
     private static void Unslotted(GameItem item, bool __result) => Slotted(item, __result);
 
-    [HarmonyPostfix, HarmonyPatch(typeof(GeneralHelper), nameof(GeneralHelper.SetItemOwned))]
-    private static void OwnershipChanged(GameItem item)
+    // Two-way traders can sell us materials on the same counter as our own offer.
+    [HarmonyPrefix, HarmonyPatch(typeof(GeneralHelper), nameof(GeneralHelper.SetItemOwned))]
+    private static void OwnershipChanged(GameItem item, bool own)
     {
-        if (ready && item.parentInventory != null) ToolsChanged();
+        if (!ready || item.parentInventory == null) return;
+        if (own && AutoPack.Value && !GeneralHelper.IsItemOwned(item) && Pack.KindOfMaterial(item.identifier) != null)
+            purchases.Add(item);
+        ToolsChanged();
     }
 
     private static void ToolsChanged()
@@ -180,11 +186,15 @@ public sealed class ModEntry : IMod
         try
         {
             var shop = EmporiumEntry.Instance;
-            new Packing(shop, Outside).Run(shop.afterhourInventory, withdrawn);
+            new Packing(shop, Outside).Run(shop.afterhourInventory, withdrawn, purchases);
         }
         catch (Exception error)
         {
             log.Error(error);
+        }
+        finally
+        {
+            purchases.Clear();
         }
     }
 

@@ -29,7 +29,9 @@ Each tool works independently. You can leave it inside a toolbox in your backpac
 | Parts Organizer | Common electronics and metal screws |
 | Wire Spooler | Wire and printer filament |
 
-The mod packs eligible loose materials in your inventory, on either side of the counter and inside the tools. A seller’s items stay loose until you buy them. Bulk purchases and loose materials from dismantling ruined machines go into the matching tools. The mod also handles new recycler and deconstructor output and scavenged materials. Without a matching tool or space in it, machines use their normal output rules. The mod leaves machine inputs, pinned items and stolen loose materials alone. A unit taken out by hand stays loose until you move it or reload.
+The mod packs eligible loose materials in your inventory, inside the tools and on both sides of the counter. **While selling, your counter items stay loose.** If the customer also sells materials, the tools pack what you buy and leave your offer in place. Normal counter packing resumes on the next inventory change after trading ends.
+
+Bulk purchases and loose materials from dismantling ruined machines go into the matching tools. The mod also handles new recycler and deconstructor output and scavenged materials. Without a matching tool or space in it, machines use their normal output rules. The mod leaves machine inputs, pinned items and stolen loose materials alone. A unit taken out by hand stays loose until you move it or reload.
 
 In the store, a full pack of 20 goes to main storage first, then your side of the counter. **Check the counter before using Sell All.** If neither grid has a free 3×3 space, the pack stays in the tool until you clear space.
 

@@ -64,7 +64,8 @@ static class Checks
             targets.Add(target);
             // Only managed methods can execute outside the player. Unity engine calls require a scene.
             if ((target.DeclaringType == typeof(Pack) && target.Name == "SetCount") ||
-                target.DeclaringType == typeof(DeconstructorHelper) || target.DeclaringType == typeof(RecyclerHelper))
+                target.DeclaringType == typeof(DeconstructorHelper) || target.DeclaringType == typeof(RecyclerHelper) ||
+                target.DeclaringType == typeof(GeneralHelper) && target.Name == nameof(GeneralHelper.SetItemOwned))
             {
                 var method = new HarmonyMethod(patch);
                 if (patch.IsDefined(typeof(HarmonyPrefix))) harmony.Patch(target, prefix: method);
@@ -72,7 +73,7 @@ static class Checks
             }
         }
         Check(targets.Count > 0, $"Resolved {targets.Count} game methods and patch bindings");
-        Check(harmony.GetPatchedMethods().Count() == 3, "Applied count, deconstructor and recycler patches");
+        Check(harmony.GetPatchedMethods().Count() == 4, "Applied count, ownership, deconstructor and recycler patches");
 
         // Skip Unity's file paths and JSON while exercising the real settings and callbacks.
         var unity = new Harmony("better_junker_qol.tests.unity");
@@ -94,6 +95,7 @@ static class Checks
         CheckFeatures();
         CheckToolbox();
         CheckPurchases();
+        CheckSales();
         CheckHookedBag(harmony);
         CheckDiscardedTool();
         foreach (var id in Materials.Ids)
@@ -138,7 +140,7 @@ static class Checks
         Check(second.parentInventory == store.invElement, "Retry after space opens");
         var protectedUnit = new Item("wire");
         store.invElement.UncheckedAccept(protectedUnit);
-        pack.Run(null, new() { protectedUnit });
+        pack.Run(null, new() { protectedUnit }, new());
         Check(!protectedUnit.Destroyed, "Manual withdrawal stays loose");
         protectedUnit.EnableTag("STOLEN_TAG");
         RunStore(store);
@@ -190,7 +192,7 @@ static class Checks
         trip.afterhourWindow = Window(trip.invElement);
         var full = Materials.Block(wire, 20);
         carried.Grid.UncheckedAccept(full);
-        new Packing(trip, true).Run(null, new());
+        new Packing(trip, true).Run(null, new(), new());
         Check(full.parentInventory == carried.Grid, "No equipped backpack, keep the full block in the tool");
         RunStore(trip);
         Check(full.parentInventory == trip.invElement, "Back at the store, unload carried blocks");
@@ -431,6 +433,52 @@ static class Checks
         Check(Pack.GetCount(block) == 3 && block.unitValue == 36, "Storage and both counters contribute once");
     }
 
+    // A player's offer stays on the counter even when another item triggers packing.
+    private static void CheckSales()
+    {
+        var store = (PlayerStore)RuntimeHelpers.GetUninitializedObject(typeof(PlayerStore));
+        AccessTools.Field(typeof(PlayerStore), "instance").SetValue(null, store);
+        var buyer = new StoreClient { clientIntent = StoreClient.ClientIntent.BUY };
+        buyer.clientBuyingIdList.Add("wire");
+        store.currentClientInstance = (StoreClientInstance)RuntimeHelpers.GetUninitializedObject(typeof(StoreClientInstance));
+        AccessTools.Field(typeof(StoreClientInstance), "storeClient").SetValue(store.currentClientInstance, buyer);
+        var shop = Shop();
+        // Unity treats a scene object without a native handle as null in Update.
+        AccessTools.Field(typeof(UnityEngine.Object), "m_CachedPtr").SetValue(shop, (IntPtr)1);
+        typeof(EmporiumEntry).GetProperty("Instance")!.SetValue(null, shop);
+        typeof(EmporiumEntry).GetProperty(nameof(shop.frontInvinvElement))!.SetValue(shop, Grid.New(3, 3));
+        var tool = Tool(shop, Pack.KindOfMaterial("wire"));
+        var offer = new Item("wire");
+        var front = new Item("wire");
+        var stored = new Item("wire");
+        shop.backInvinvElement.UncheckedAccept(offer);
+        shop.frontInvinvElement.UncheckedAccept(front);
+        shop.invElement.UncheckedAccept(stored);
+        AccessTools.Method(typeof(ModEntry), "StartRun").Invoke(null, null);
+        var update = AccessTools.Method(typeof(ModEntry), "Update");
+        update.Invoke(null, null);
+        Check(offer.parentInventory == shop.backInvinvElement && front.parentInventory == shop.frontInvinvElement,
+            "Both sides of the counter stay loose while selling to a buyer");
+        Check(stored.Destroyed && Pack.GetCount(tool.Grid.childItems.Single()) == 1,
+            "Inventory still packs while selling");
+
+        buyer.clientIntent = StoreClient.ClientIntent.SELLNBUY;
+        var purchase = new Item("wire");
+        GeneralHelper.SetItemOwned(purchase, false);
+        shop.backInvinvElement.UncheckedAccept(purchase);
+        GeneralHelper.SetItemOwned(offer);
+        GeneralHelper.SetItemOwned(purchase);
+        update.Invoke(null, null);
+        Check(purchase.Destroyed && !offer.Destroyed && !front.Destroyed &&
+            Pack.GetCount(tool.Grid.childItems.Single()) == 2,
+            "A two-way trader's sale packs only the newly purchased wire");
+        buyer.isBusinessComplete = true;
+        RunStore(shop);
+        Check(offer.Destroyed && front.Destroyed && Pack.GetCount(tool.Grid.childItems.Single()) == 4,
+            "The next packing pass after trading ends includes both counters");
+        store.currentClientInstance = null;
+    }
+
     // Use the game's backpack slot and container rules without creating the rendering scene.
     private static void CheckBackpack()
     {
@@ -460,20 +508,20 @@ static class Checks
 
         var next = Materials.Block(wire, 20);
         tool.Grid.UncheckedAccept(next);
-        packing.Run(trip.afterhourInventory, new());
+        packing.Run(trip.afterhourInventory, new(), new());
         Check(next.parentInventory == tool.Grid && trip.invElement.childItems.Count == 0 &&
             trip.backInvinvElement.childItems.Count == 0 && trip.afterhourInventory.childItems.Count == 0,
             "Backpack lacks a 3x3 opening, keep the block without spilling to the ground or shop");
         bag.Grid.Expel(spool);
         var blocker = new Item("ordinary") { modifiedShape = new GridShapeBuilder(1, 1).SetDataFill(1).SetPosition(3, 1) };
         bag.Grid.UncheckedAccept(blocker);
-        packing.Run(trip.afterhourInventory, new());
+        packing.Run(trip.afterhourInventory, new(), new());
         Check(next.parentInventory == tool.Grid, "Scattered empty cells cannot hold a block");
 
         bag.Grid.Expel(blocker);
         Check(Packing.IsDestination(trip, bag.Grid) && !Packing.IsDestination(trip, trip.afterhourInventory),
             "The retry check recognizes the equipped backpack and excludes the ground");
-        packing.Run(trip.afterhourInventory, new());
+        packing.Run(trip.afterhourInventory, new(), new());
         Check(next.parentInventory == bag.Grid, "Retry a blocked pack after clearing backpack space");
     }
 
@@ -492,7 +540,7 @@ static class Checks
         return shop;
     }
 
-    private static void RunStore(EmporiumEntry shop) => new Packing(shop, false).Run(null, new());
+    private static void RunStore(EmporiumEntry shop) => new Packing(shop, false).Run(null, new(), new());
 
     private static Item Tool(EmporiumEntry shop, Pack.Kind kind)
     {

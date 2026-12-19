@@ -75,25 +75,32 @@ internal sealed class Packing
     }
 
     // Leave customer offers and machine inputs alone. A manual withdrawal stays loose until moved.
-    internal void Run(GameGridInventory ground, HashSet<GameItem> withdrawn)
+    internal void Run(GameGridInventory ground, HashSet<GameItem> withdrawn, HashSet<GameItem> purchases)
     {
         if (tools.Count == 0) return;
         foreach (var tool in tools) Unload(tool);
         if (!ModEntry.AutoPack.Value) return;
         PackLoose(storage ?? ground, withdrawn);
-        PackLoose(counter, withdrawn);
-        // Bulk purchases can leave owned materials on the front counter when the back is full.
-        PackLoose(frontCounter, withdrawn);
+        // Protect the player's offer on both counters, even when buying from the same trader.
+        var client = PlayerStore.HasInstance ? PlayerStore.Instance.currentClientInstance?.GetClientBlueprint() : null;
+        var selling = client is { isBusinessComplete: false,
+            clientIntent: StoreClient.ClientIntent.BUY or StoreClient.ClientIntent.SELLNBUY };
+        if (!selling || purchases.Count > 0)
+        {
+            PackLoose(counter, withdrawn, selling ? purchases : null);
+            PackLoose(frontCounter, withdrawn, selling ? purchases : null);
+        }
         foreach (var tool in tools) PackLoose(Pack.GetGrid(tool), withdrawn);
         foreach (var tool in tools) Unload(tool);
     }
 
     // TryAbsorb destroys the source only after the game has accepted its value and unit.
-    private void PackLoose(GameGridInventory grid, HashSet<GameItem> withdrawn)
+    private void PackLoose(GameGridInventory grid, HashSet<GameItem> withdrawn, HashSet<GameItem> purchasesOnly = null)
     {
         if (grid == null) return;
         foreach (var item in grid.childItems)
         {
+            if (purchasesOnly != null && !purchasesOnly.Contains(item)) continue;
             var kind = Pack.KindOfMaterial(item.identifier);
             if (kind == null || withdrawn.Contains(item) || !Pack.IsPackable(kind, item)
                 || !CanMove(item)) continue;
